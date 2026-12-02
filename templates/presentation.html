@@ -1,578 +1,477 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SubCulture Identity & Mental Health Assessment</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SubCulture NN · Fandom &amp; Wellbeing Check</title>
+<meta name="description" content="Rate how much five subcultures are part of who you are. A neural network trained on 300 survey responses estimates 13 measures of mood, anxiety, anger and empathy.">
+<meta name="theme-color" content="#F2F4F1">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SubCulture NN · Fandom &amp; Wellbeing Check">
+<meta property="og:description" content="Rate how much five subcultures are part of who you are. A neural network trained on 300 survey responses estimates 13 measures of mood, anxiety, anger and empathy.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg stroke='%2311201D' stroke-width='1.4' opacity='.5'%3E%3Cpath d='M4 7l9 6M4 19l9-6M13 13l9-6M13 13l9 6'/%3E%3C/g%3E%3Ccircle cx='4' cy='7' r='3' fill='%230D7564'/%3E%3Ccircle cx='4' cy='19' r='3' fill='%230D7564'/%3E%3Ccircle cx='13' cy='13' r='3' fill='%2311201D'/%3E%3Ccircle cx='22' cy='7' r='3' fill='%23B97C12'/%3E%3Ccircle cx='22' cy='19' r='3' fill='%23B97C12'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: software landing, one section per screen. Light hero with a live 3D network, then a dark 4-screen scroll scene that flies through the model, then measures, limits, close. */
+:root{
+  color-scheme:light;
+  --bg:#F2F4F1; --panel:#FFFFFF; --ink:#11201D; --mut:#52615C; --line:#D3D9D5;
+  --teal:#0D7564; --amber:#B97C12;
+  --dk:#0D1917; --dk-2:#132320; --dk-ink:#E3ECE8; --dk-mut:#93A6A0; --dk-line:#243632;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1); --ee:cubic-bezier(.22,1,.36,1);
+  --wrap:1200px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+.wrap{max-width:var(--wrap);margin:0 auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit}
+.mono{font-family:var(--mono)}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;z-index:100}
+.skip:focus{top:calc(12px + env(safe-area-inset-top,0px))}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            line-height: 1.6;
-            color: #333;
-        }
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:15px}
+.mark svg{display:block}
+.nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:14px}
+.nav ul a{text-decoration:none;color:var(--mut);background:linear-gradient(currentColor,currentColor) 0 calc(100% + 4px)/0 1px no-repeat;padding-bottom:4px;transition:color 150ms var(--ease),background-size 150ms var(--ease)}
+.nav ul a:hover{color:var(--ink);background-size:100% 1px}
+@media (max-width:760px){.nav ul{display:none}}
 
-        /* Navigation */
-        nav {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 1rem 2rem;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:8px;font:600 15px/1 var(--sans);text-decoration:none;border:1px solid transparent;cursor:pointer;
+  transition:transform 150ms var(--ease),background-color 150ms var(--ease),border-color 150ms var(--ease)}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(1px) scale(.985);transition-duration:90ms}
+.btn svg{transition:transform 150ms var(--ease)} .btn:hover svg{transform:translateX(3px)}
+.btn.p{background:var(--ink);color:#F2F4F1} .btn.p:hover{background:#26352f}
+.btn.s{border-color:var(--line);color:var(--ink);background:transparent} .btn.s:hover{border-color:var(--ink)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.dark .btn.p{background:#E3ECE8;color:var(--dk)} .dark .btn.p:hover{background:#fff}
 
-        nav .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+/* hero */
+.hero{position:relative;min-height:calc(100svh - 64px);display:grid;align-items:center;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero .wrap{position:relative;z-index:1;width:100%;padding-block:56px}
+.hero .copy{max-width:540px;display:grid;gap:20px}
+.tag{font:500 12px/1 var(--mono);letter-spacing:.06em;color:var(--teal)}
+.hero h1{font-size:clamp(2.3rem,5vw,4rem);line-height:1.02;font-weight:600}
+.hero .lead{font-size:1.1rem;color:var(--mut);max-width:46ch}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:28px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);margin-top:4px}
+.facts div{display:grid;gap:0}
+.facts b{font:500 22px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+.facts span{font-size:13px;color:var(--mut)}
+.hero .fade{position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 90%,transparent) 40%,transparent 66%);pointer-events:none}
+.pause{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:16px;z-index:2;width:32px;height:32px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform 150ms var(--ease)}
+.pause:hover{transform:translateY(-1px)}
+.legend{position:absolute;right:max(60px,calc(env(safe-area-inset-right,0px) + 60px));bottom:22px;z-index:2;display:flex;gap:16px;font:12px var(--mono);color:var(--mut)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+@media (max-width:860px){
+  .hero{align-items:end}
+  .hero .fade{background:linear-gradient(0deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 92%,transparent) 48%,transparent 78%)}
+  .hero .wrap{padding-top:44svh}
+  .legend{display:none}
+}
 
-        nav h1 {
-            font-size: 1.5em;
-        }
+/* entrance */
+.ent .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.ent .ln>span{display:inline-block;transition:transform 700ms var(--ee)}
+.ent.pre .ln>span{transform:translateY(112%);transition:none!important}
+.ent [data-up]{transition:opacity 520ms var(--ee),transform 520ms var(--ee)}
+.ent.pre [data-up]{opacity:0;transform:translateY(12px);transition:none!important}
+.ent canvas{transition:transform 900ms var(--ee)}
+.ent.pre canvas{transform:scale(.98);transition:none!important}
 
-        nav a {
-            color: white;
-            text-decoration: none;
-            margin-left: 2rem;
-            transition: opacity 0.3s;
-        }
+/* scene */
+.dark{background:var(--dk);color:var(--dk-ink)}
+.scene{height:400svh;position:relative}
+.scene .pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene .head{position:absolute;top:0;left:0;right:0;z-index:1;padding-top:calc(64px + 28px)}
+.scene .head h2{font-size:clamp(1.6rem,3vw,2.4rem);font-weight:600;max-width:20ch}
+.scene .head .eb{font:500 12px var(--mono);letter-spacing:.06em;color:#5FC7AE;display:block;margin-bottom:10px}
+.panel{position:absolute;z-index:1;left:max(24px,env(safe-area-inset-left,0px));bottom:max(32px,calc(env(safe-area-inset-bottom,0px) + 24px));width:min(420px,calc(100% - 48px));
+  background:color-mix(in srgb,var(--dk-2) 88%,transparent);border:1px solid var(--dk-line);border-radius:12px;padding:20px 22px;backdrop-filter:blur(6px)}
+@media (min-width:1248px){.panel{left:calc((100vw - var(--wrap))/2 + 24px)}}
+.chap{display:grid;gap:8px;position:absolute;inset:20px 22px auto;opacity:0;transform:translateY(8px);transition:opacity 240ms var(--ease),transform 240ms var(--ease)}
+.chap.on{opacity:1;transform:none;position:relative;inset:auto}
+.chap .k{font:500 12px var(--mono);color:#5FC7AE}
+.chap h3{font-size:1.3rem;font-weight:600;letter-spacing:-.01em}
+.chap p{color:var(--dk-mut);font-size:15px}
+.ticks{display:flex;gap:6px;margin-top:16px}
+.ticks i{height:3px;flex:1;border-radius:2px;background:var(--dk-line);position:relative;overflow:hidden}
+.ticks i b{position:absolute;inset:0;background:#5FC7AE;transform-origin:left;transform:scaleX(0)}
+.scroll-hint{position:absolute;right:max(24px,env(safe-area-inset-right,0px));bottom:36px;z-index:1;font:12px var(--mono);color:var(--dk-mut)}
+@media (max-width:640px){.scroll-hint{display:none}}
 
-        nav a:hover {
-            opacity: 0.8;
-        }
+/* measures */
+section.sec{padding-block:112px;min-height:100svh;display:grid;align-content:center}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end;margin-bottom:48px}
+.sec-head h2{font-size:clamp(1.8rem,3.4vw,2.8rem);font-weight:600;line-height:1.08}
+.sec-head p{color:var(--mut);max-width:50ch}
+@media (max-width:820px){.sec-head{grid-template-columns:1fr}}
+.fams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.fam{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;display:grid;gap:14px;align-content:start}
+.fam .top{display:flex;justify-content:space-between;align-items:baseline}
+.fam h3{font-size:1.15rem;font-weight:600}
+.fam .n{font:500 13px var(--mono);color:var(--mut)}
+.fam ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.fam li{display:grid;gap:4px;font-size:14px}
+.fam li .r{display:flex;justify-content:space-between;gap:8px}
+.fam li .r span:last-child{font:12.5px var(--mono);color:var(--mut);white-space:nowrap}
+.fam .bar{height:4px;border-radius:2px;background:#E6EAE7;position:relative}
+.fam .bar i{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--amber)}
+.fam svg.glyph{display:block}
+@media (max-width:1000px){.fams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.fams{grid-template-columns:1fr}}
 
-        /* Hero Section */
-        .hero {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 80px 2rem;
-            text-align: center;
-        }
+/* limits */
+.limits{background:var(--panel);border-block:1px solid var(--line)}
+.lim-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.lim-grid div{display:grid;gap:8px;align-content:start;border-top:2px solid var(--ink);padding-top:16px}
+.lim-grid h3{font-size:1.1rem;font-weight:600}
+.lim-grid p{color:var(--mut);font-size:15px}
+.care{margin-top:48px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;border:1px solid var(--line);border-left:3px solid #B4532F;border-radius:10px;padding:18px 22px;background:var(--bg)}
+.care p{max-width:62ch;font-size:15px}
+.care a.link{color:#9C4322;font-weight:600}
+@media (max-width:820px){.lim-grid{grid-template-columns:1fr;gap:28px}}
 
-        .hero .container {
-            max-width: 1000px;
-            margin: 0 auto;
-        }
+/* close */
+.close{min-height:100svh;display:grid;align-content:center;position:relative;overflow:hidden}
+.close h2{font-size:clamp(2.6rem,7.5vw,6.4rem);line-height:.98;font-weight:600;letter-spacing:-.035em;max-width:14ch}
+.close h2 span{color:#5FC7AE}
+.close .row{margin-top:40px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.close .row p{color:var(--dk-mut);max-width:42ch}
+footer{background:var(--dk);color:var(--dk-mut);border-top:1px solid var(--dk-line);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:28px calc(28px + env(safe-area-inset-bottom,0px))}
+footer a{color:var(--dk-ink);text-decoration:none}
+footer a:hover{text-decoration:underline}
 
-        .hero h1 {
-            font-size: 3.5em;
-            margin-bottom: 20px;
-            line-height: 1.2;
-        }
-
-        .hero p {
-            font-size: 1.3em;
-            margin-bottom: 10px;
-            opacity: 0.95;
-        }
-
-        .hero .subtitle {
-            font-size: 1.1em;
-            opacity: 0.85;
-            margin-bottom: 30px;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 15px 40px;
-            margin: 10px;
-            border: none;
-            border-radius: 8px;
-            font-size: 1.1em;
-            cursor: pointer;
-            transition: all 0.3s;
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        .btn-primary {
-            background: white;
-            color: #667eea;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
-        }
-
-        .btn-secondary {
-            background: rgba(255,255,255,0.2);
-            color: white;
-            border: 2px solid white;
-        }
-
-        .btn-secondary:hover {
-            background: rgba(255,255,255,0.3);
-        }
-
-        /* Container */
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 2rem;
-        }
-
-        /* Sections */
-        section {
-            padding: 60px 2rem;
-        }
-
-        section h2 {
-            font-size: 2.5em;
-            margin-bottom: 40px;
-            text-align: center;
-            color: #333;
-        }
-
-        /* Features Grid */
-        .features {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 30px;
-            margin-top: 40px;
-        }
-
-        .feature-card {
-            background: #f9f9f9;
-            padding: 30px;
-            border-radius: 10px;
-            text-align: center;
-            transition: all 0.3s;
-            border: 1px solid #e0e0e0;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
-            border-color: #667eea;
-        }
-
-        .feature-card .icon {
-            font-size: 3em;
-            margin-bottom: 15px;
-        }
-
-        .feature-card h3 {
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-
-        /* How It Works */
-        .steps {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 30px;
-            margin-top: 40px;
-        }
-
-        .step {
-            padding: 30px;
-            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
-            border-radius: 10px;
-            border-left: 4px solid #667eea;
-        }
-
-        .step-number {
-            display: inline-block;
-            width: 40px;
-            height: 40px;
-            background: #667eea;
-            color: white;
-            border-radius: 50%;
-            text-align: center;
-            line-height: 40px;
-            font-weight: bold;
-            margin-bottom: 15px;
-        }
-
-        /* Outputs */
-        .outputs {
-            background: #f5f5f5;
-        }
-
-        .output-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            margin-top: 30px;
-        }
-
-        .output-item {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-
-        .output-item strong {
-            color: #667eea;
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        /* Screenshots */
-        .screenshots {
-            background: #f9f9f9;
-        }
-
-        .screenshot-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-            margin-top: 40px;
-        }
-
-        .screenshot {
-            background: white;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
-            transition: transform 0.3s;
-        }
-
-        .screenshot:hover {
-            transform: scale(1.02);
-        }
-
-        .screenshot-img {
-            width: 100%;
-            height: 300px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 1.2em;
-            text-align: center;
-            padding: 20px;
-        }
-
-        .screenshot-label {
-            padding: 15px;
-            text-align: center;
-            background: white;
-            font-weight: 600;
-            color: #333;
-        }
-
-        /* Disclaimer */
-        .disclaimer {
-            background: #fff3cd;
-            border-left: 4px solid #ffc107;
-            padding: 20px;
-            border-radius: 8px;
-            margin: 30px 0;
-            font-size: 0.95em;
-            line-height: 1.6;
-        }
-
-        /* Footer */
-        footer {
-            background: #333;
-            color: white;
-            text-align: center;
-            padding: 30px;
-            margin-top: 60px;
-        }
-
-        footer a {
-            color: #667eea;
-            text-decoration: none;
-        }
-
-        footer a:hover {
-            text-decoration: underline;
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2.5em;
-            }
-
-            .hero p {
-                font-size: 1.1em;
-            }
-
-            section h2 {
-                font-size: 2em;
-            }
-
-            nav h1 {
-                font-size: 1.2em;
-            }
-
-            nav a {
-                margin-left: 1rem;
-                font-size: 0.9em;
-            }
-        }
-
-        /* Table Styling */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-            background: white;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-
-        th {
-            background: #667eea;
-            color: white;
-            padding: 15px;
-            text-align: left;
-        }
-
-        td {
-            padding: 12px 15px;
-            border-bottom: 1px solid #e0e0e0;
-        }
-
-        tr:hover {
-            background: #f5f5f5;
-        }
-    </style>
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:0ms!important;animation:none!important}
+  .scene{height:auto}
+  .scene .pin{position:relative;height:auto;min-height:100svh}
+}
+</style>
 </head>
 <body>
-    <!-- Navigation -->
-    <nav>
-        <div class="container">
-            <h1>🌈 SubCulture NN Assessment</h1>
-            <div>
-                <a href="#features">Features</a>
-                <a href="#how-it-works">How It Works</a>
-            </div>
-        </div>
-    </nav>
+<a class="skip" href="#main">Skip to content</a>
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="container">
-            <h1>Understanding Culture, Identity & Mental Health</h1>
-            <p class="subtitle">Deep Learning-Powered Assessment Tool</p>
-            <p>Explore how engagement with different subcultures relates to various mental health indicators through advanced neural networks.</p>
-            <div style="margin-top: 30px;">
-                <a href="/assessment" class="btn btn-primary">Start Assessment</a>
-                <a href="/assessment" class="btn btn-secondary">Learn More</a>
-            </div>
-        </div>
-    </section>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="SubCulture NN, home">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><g stroke="#11201D" stroke-width="1.2" opacity=".45"><path d="M4 7l9 6M4 19l9-6M13 13l9-6M13 13l9 6"/></g><circle cx="4" cy="7" r="2.6" fill="#0D7564"/><circle cx="4" cy="19" r="2.6" fill="#0D7564"/><circle cx="13" cy="13" r="2.6" fill="#11201D"/><circle cx="22" cy="7" r="2.6" fill="#B97C12"/><circle cx="22" cy="19" r="2.6" fill="#B97C12"/></svg>
+      SubCulture NN
+    </a>
+    <ul>
+      <li><a href="#inside">How the model works</a></li>
+      <li><a href="#measures">The 13 measures</a></li>
+      <li><a href="#limits">Limits &amp; privacy</a></li>
+    </ul>
+    <a class="btn p sm" href="/assessment">Start the check</a>
+  </div>
+</nav>
 
-    <!-- Features Section -->
-    <section id="features">
-        <div class="container">
-            <h2>Key Features</h2>
-            <div class="features">
-                <div class="feature-card">
-                    <div class="icon">🎨</div>
-                    <h3>5 Subcultural Identities</h3>
-                    <p>Assess engagement with anime/games, idol culture, sports, fashion, and hip-hop communities</p>
-                </div>
-                <div class="feature-card">
-                    <div class="icon">🧠</div>
-                    <h3>13 Mental Health Measures</h3>
-                    <p>Get predictions for depression, anxiety, anger, empathy, and suicidal ideation</p>
-                </div>
-                <div class="feature-card">
-                    <div class="icon">⚡</div>
-                    <h3>Instant Results</h3>
-                    <p>Neural network powered predictions delivered in seconds with detailed interpretations</p>
-                </div>
-                <div class="feature-card">
-                    <div class="icon">📊</div>
-                    <h3>Percentile Scores</h3>
-                    <p>Understand your scores with visual progress bars and risk level summaries</p>
-                </div>
-                <div class="feature-card">
-                    <div class="icon">🔍</div>
-                    <h3>Research-Based</h3>
-                    <p>Built on peer-reviewed research analyzing subculture-mental health connections</p>
-                </div>
-                <div class="feature-card">
-                    <div class="icon">🛡️</div>
-                    <h3>Private & Secure</h3>
-                    <p>No data storage - results are generated on-demand without tracking</p>
-                </div>
-            </div>
-        </div>
-    </section>
+<main id="main">
+<!-- HERO: live network, the page's one timed loop -->
+<section class="hero ent" id="top" data-enter aria-labelledby="hero-h">
+  <canvas id="heroNet" aria-hidden="true"></canvas>
+  <div class="fade"></div>
+  <div class="wrap">
+    <div class="copy">
+      <span class="tag" data-up>RESEARCH TOOL · PYTORCH · 300 SURVEY RESPONSES</span>
+      <h1 id="hero-h"><span class="ln"><span>Five fandoms in.</span></span><span class="ln"><span>Thirteen measures</span></span><span class="ln"><span>of how you feel, out.</span></span></h1>
+      <p class="lead" data-up>Rate how much anime and games, idols, sports, fashion and hip-hop are part of who you are. A small neural network trained on 300 responses estimates your mood, anxiety, anger and empathy.</p>
+      <div class="acts" data-up>
+        <a class="btn p" href="/assessment">Start the 2-minute check <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.6"/></svg></a>
+        <a class="btn s" href="#inside">See inside the model</a>
+      </div>
+      <div class="facts" data-up>
+        <div><b>5</b><span>statements</span></div>
+        <div><b>32 × 2</b><span>hidden units</span></div>
+        <div><b>13</b><span>measures</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="legend" aria-hidden="true"><span><i style="background:#0D7564"></i>your answers</span><span><i style="background:#11201D"></i>hidden layers</span><span><i style="background:#B97C12"></i>estimates</span></div>
+  <button class="pause" id="heroPause" aria-label="Pause animation"></button>
+</section>
 
-    <!-- How It Works Section -->
-    <section id="how-it-works" style="background: #f5f5f5;">
-        <div class="container">
-            <h2>How It Works</h2>
-            <div class="steps">
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <h3>Answer Questions</h3>
-                    <p>Rate your engagement with 5 subcultures on a 1-7 scale. Takes about 2 minutes.</p>
-                </div>
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <h3>Neural Network</h3>
-                    <p>A deep learning model trained on 300+ samples analyzes your responses.</p>
-                </div>
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <h3>Get Results</h3>
-                    <p>Receive 13 mental health predictions with detailed interpretations and risk levels.</p>
-                </div>
-                <div class="step">
-                    <div class="step-number">4</div>
-                    <h3>Take Action</h3>
-                    <p>Use insights for self-reflection or consult professionals if needed.</p>
-                </div>
-            </div>
-        </div>
-    </section>
+<!-- SCENE: scroll-scrubbed fly-through, the page's big scene -->
+<section class="scene dark" id="inside" data-big-scene aria-labelledby="scene-h">
+  <div class="pin">
+    <canvas id="sceneNet" aria-hidden="true"></canvas>
+    <div class="head"><div class="wrap"><span class="eb">INSIDE THE MODEL</span><h2 id="scene-h">Follow one set of answers through the network</h2></div></div>
+    <div class="panel" aria-live="polite">
+      <div class="chap on" data-i="0"><span class="k">01 · Input layer</span><h3>You rate five scenes</h3><p>Each statement is answered from 1 to 7. These five numbers are everything the model sees. No name, no location, no history.</p></div>
+      <div class="chap" data-i="1"><span class="k">02 · Scaling</span><h3>Answers become numbers from 0 to 1</h3><p>A 6 becomes 0.83, a 2 becomes 0.17, scaled the same way as the 300 training responses.</p></div>
+      <div class="chap" data-i="2"><span class="k">03 · Two hidden layers</span><h3>64 units weigh them together</h3><p>Two layers of 32 units learn how the scenes combine. They were trained for 100 epochs to match what participants reported.</p></div>
+      <div class="chap" data-i="3"><span class="k">04 · Output layer</span><h3>13 estimates, each on its own scale</h3><p>From depression (0 to 63) to anger control (7 to 28), each estimate is mapped back to the questionnaire's original range.</p></div>
+      <div class="ticks" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+    </div>
+    <span class="scroll-hint" aria-hidden="true">scroll to move through ↓</span>
+  </div>
+</section>
 
-    <!-- Input Variables Section -->
-    <section>
-        <div class="container">
-            <h2>What We Assess</h2>
-            <h3 style="margin-top: 30px; margin-bottom: 20px; color: #667eea;">Subcultural Identity Measures (Input)</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Subculture</th>
-                        <th>Description</th>
-                        <th>Scale</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>🎨 ACG Identity</strong></td>
-                        <td>Animation, Comics, Games engagement</td>
-                        <td>1-7</td>
-                    </tr>
-                    <tr>
-                        <td><strong>⭐ Idol Culture</strong></td>
-                        <td>K-pop, J-pop fan engagement</td>
-                        <td>1-7</td>
-                    </tr>
-                    <tr>
-                        <td><strong>⚽ Sports Fandom</strong></td>
-                        <td>Sports team & athletic community engagement</td>
-                        <td>1-7</td>
-                    </tr>
-                    <tr>
-                        <td><strong>👗 Fashion Identity</strong></td>
-                        <td>Fashion subculture engagement</td>
-                        <td>1-7</td>
-                    </tr>
-                    <tr>
-                        <td><strong>🎤 Hip-Hop Culture</strong></td>
-                        <td>Hip-hop, rap & urban culture engagement</td>
-                        <td>1-7</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
+<!-- MEASURES -->
+<section class="sec" id="measures" aria-labelledby="m-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="m-h">The 13 measures, in four families</h2>
+      <p>Each estimate uses the range of a standard questionnaire. The bar shows how much of that range the scale covers next to the others in its family.</p>
+    </div>
+    <div class="fams" id="fams"></div>
+  </div>
+</section>
 
-    <!-- Output Variables Section -->
-    <section class="outputs">
-        <div class="container">
-            <h2>Predicted Mental Health Measures</h2>
-            <p style="text-align: center; margin-bottom: 30px;">13 psychological outcomes based on your subcultural identity scores</p>
-            <div class="output-grid">
-                <div class="output-item">
-                    <strong>😔 Depression</strong>
-                    Beck Depression Inventory (0-63)
-                </div>
-                <div class="output-item">
-                    <strong>⚠️ Suicidal Ideation</strong>
-                    Risk Assessment (0-12)
-                </div>
-                <div class="output-item">
-                    <strong>😠 State Anger</strong>
-                    Current Anger (10-40)
-                </div>
-                <div class="output-item">
-                    <strong>😤 Trait Anger</strong>
-                    Anger Proneness (10-40)
-                </div>
-                <div class="output-item">
-                    <strong>🤐 Anger Suppression</strong>
-                    Internalized Anger (8-32)
-                </div>
-                <div class="output-item">
-                    <strong>💬 Anger Expression</strong>
-                    Expressed Anger (9-36)
-                </div>
-                <div class="output-item">
-                    <strong>🎯 Anger Control</strong>
-                    Anger Management (7-28)
-                </div>
-                <div class="output-item">
-                    <strong>💝 Emotional Contagion</strong>
-                    Emotional Sensitivity (7-35)
-                </div>
-                <div class="output-item">
-                    <strong>🤝 Perspective Taking</strong>
-                    Empathy (7-35)
-                </div>
-                <div class="output-item">
-                    <strong>🎗️ Feeling Understood</strong>
-                    Social Validation (7-35)
-                </div>
-                <div class="output-item">
-                    <strong>👥 Perceived Response</strong>
-                    Social Perception (7-35)
-                </div>
-                <div class="output-item">
-                    <strong>😰 State Anxiety</strong>
-                    Current Anxiety (20-80)
-                </div>
-                <div class="output-item">
-                    <strong>😟 Trait Anxiety</strong>
-                    Anxiety Proneness (20-80)
-                </div>
-            </div>
-        </div>
-    </section>
+<!-- LIMITS -->
+<section class="sec limits" id="limits" aria-labelledby="l-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="l-h">A research model, not a diagnosis</h2>
+      <p>It finds patterns across 300 people. It can't know your situation, so read every estimate as a starting point for reflection.</p>
+    </div>
+    <div class="lim-grid">
+      <div><h3>What it can tell you</h3><p>Where people with answers like yours tended to score on each questionnaire in the study.</p></div>
+      <div><h3>What it can't</h3><p>Whether you have a condition, or why you feel the way you do. Fandom is one part of a much bigger picture.</p></div>
+      <div><h3>What happens to your answers</h3><p>The five numbers are sent once to make the estimate. The app doesn't save them or ask who you are.</p></div>
+    </div>
+    <div class="care">
+      <p><strong>If you're struggling right now,</strong> you don't need a score to reach out. Free, confidential helplines are available in most countries.</p>
+      <a class="btn s" href="https://findahelpline.com" target="_blank" rel="noopener">Find a helpline near you</a>
+    </div>
+  </div>
+</section>
 
-    <!-- Disclaimer -->
-    <section style="background: white;">
-        <div class="container">
-            <div class="disclaimer">
-                <strong>⚠️ Important Disclaimer:</strong>
-                <p>This tool is for educational and research purposes only. It provides statistical predictions, NOT clinical diagnoses. Results should not be used as the sole basis for mental health decisions. If you're experiencing mental health concerns, please consult a qualified mental health professional. Cultural engagement is complex and multifactorial - individual circumstances matter greatly.</p>
-            </div>
-        </div>
-    </section>
+<!-- CLOSE -->
+<section class="close dark" id="close" aria-labelledby="c-h">
+  <div class="wrap">
+    <h2 id="c-h">Two minutes. Five statements. <span>Thirteen answers.</span></h2>
+    <div class="row">
+      <p>No sign-up and nothing stored. You'll see every estimate with what its range means.</p>
+      <a class="btn p" href="/assessment">Start the 2-minute check <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.6"/></svg></a>
+    </div>
+  </div>
+</section>
+</main>
 
-    <!-- Footer -->
-    <footer>
-        <div class="container">
-            <h3>SubCulture Identity & Mental Health Assessment</h3>
-            <p style="margin-top: 10px; margin-bottom: 20px;">
-                Research-based deep learning tool for understanding cultural identity and psychological outcomes
-            </p>
-            <p>
-                <strong>Live App:</strong> <a href="/assessment">/assessment</a>
-            </p>
-            <p style="margin-top: 20px; opacity: 0.8;">
-                Built with TensorFlow • Flask • Render<br>
-                Based on peer-reviewed research in cultural psychology and mental health
-            </p>
-            <p style="margin-top: 20px; font-size: 0.9em; opacity: 0.7;">
-                © 2026 SubCulture NN Project • For Educational & Research Purposes
-            </p>
-        </div>
-    </footer>
+<footer>
+  <div class="wrap">
+    <span>SubCulture NN · a study of subcultural identity and wellbeing, for education and research</span>
+    <span>Built with PyTorch, Flask and Render · <a href="#limits">Limits &amp; privacy</a></span>
+  </div>
+</footer>
 
+<script>
+(() => {
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- the network: 5 → 32 → 32 → 13, matching model/pytorch_model.py ---------- */
+const IN = ['Anime & games','Idols','Sports','Fashion','Hip-hop'];
+const OUT = ['Depression','Suicidal ideation','State anxiety','Trait anxiety','State anger','Trait anger','Anger suppression','Anger expression','Anger control','Empathy · EC','Empathy · PT','Empathy · FS','Empathy · PD'];
+const SAMPLE = [6,2,5,3,4];
+function buildNet(){
+  const L = [];
+  L.push(IN.map((_,i)=>({x:-330,y:(i-2)*62,z:0})));
+  for(const lx of [-110,110]){ const a=[]; for(let r=0;r<8;r++) for(let c=0;c<4;c++) a.push({x:lx,y:(r-3.5)*38,z:(c-1.5)*44}); L.push(a); }
+  L.push(OUT.map((_,i)=>({x:330,y:(i-6)*29,z:0})));
+  const E = [];
+  for(let l=0;l<3;l++) L[l].forEach((a,ai)=> L[l+1].forEach((b,bi)=> E.push([l,ai,bi])));
+  return {L,E};
+}
+const NET = buildNet();
+let seed = 7; const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
+const W = NET.E.map(()=> rnd());
+
+function makeRenderer(canvas, pal){
+  const ctx = canvas.getContext('2d');
+  let w=0,h=0,dpr=1;
+  function size(){ dpr=Math.min(2,devicePixelRatio||1); const r=canvas.getBoundingClientRect(); w=r.width; h=r.height; canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
+  size(); new ResizeObserver(size).observe(canvas);
+  const P = NET.L.map(l=> l.map(()=>({x:0,y:0,s:1,d:0})));
+  function project(cam){
+    const cy=Math.cos(cam.ry), sy=Math.sin(cam.ry), cx=Math.cos(cam.rx), sx=Math.sin(cam.rx);
+    const f = Math.min(w,h*1.5)*cam.zoom;
+    NET.L.forEach((layer,li)=> layer.forEach((p,i)=>{
+      let x=p.x+cam.px, y=p.y, z=p.z;
+      let x1=x*cy - z*sy, z1=x*sy + z*cy;
+      let y1=y*cx - z1*sx, z2=y*sx + z1*cx;
+      const s = f/(z2 + cam.dist);
+      const o = P[li][i]; o.x = w*cam.ox + x1*s; o.y = h*cam.oy + y1*s; o.s = s; o.d = z2;
+    }));
+  }
+  function draw(cam, t, pulses){
+    ctx.clearRect(0,0,w,h);
+    project(cam);
+    const F = cam.focus;
+    // edges
+    ctx.lineWidth = 1;
+    for(let l=0;l<3;l++){
+      const a = Math.min(F[l],F[l+1]);
+      ctx.strokeStyle = pal.edge; ctx.globalAlpha = pal.edgeA*(0.25+0.75*a);
+      ctx.beginPath();
+      NET.E.forEach((e,k)=>{ if(e[0]!==l) return; if(l===1 && W[k]>0.42) return; if(l!==1 && W[k]>0.8) return;
+        const A=P[l][e[1]], B=P[l+1][e[2]]; ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); });
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // pulses
+    if(pulses){ pulses.forEach(p=>{
+      const k = p.k; if(k<=0||k>=1) return;
+      const seg=Math.min(2,Math.floor(k*3)), f=k*3-seg, r=p.r;
+      const A=P[seg][r[seg]], B=P[seg+1][r[seg+1]];
+      const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f;
+      const c = seg===2 && f>.7 ? pal.out : pal.inp;
+      ctx.globalAlpha = 0.18; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fill();
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x,y,2.8,0,7); ctx.fill();
+      // trail
+      ctx.strokeStyle=c; ctx.globalAlpha=.55; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(A.x+(B.x-A.x)*Math.max(0,f-.22),A.y+(B.y-A.y)*Math.max(0,f-.22)); ctx.lineTo(x,y); ctx.stroke(); ctx.globalAlpha=1;
+    }); }
+    // nodes, back to front
+    const all=[]; P.forEach((l,li)=> l.forEach((p,i)=> all.push([p.d,li,i])));
+    all.sort((a,b)=> b[0]-a[0]);
+    all.forEach(([_,li,i])=>{
+      const p=P[li][i]; const col = li===0?pal.inp: li===3?pal.out: pal.node;
+      const base = li===0?6.5: li===3?4: 3.6;
+      const r = Math.max(1.2, base*p.s*1.15);
+      ctx.globalAlpha = 0.2+0.8*F[li];
+      if(li===0 && cam.vals>0){ ctx.globalAlpha = (0.2+0.8*F[0])*0.22; ctx.fillStyle=pal.inp; ctx.beginPath(); ctx.arc(p.x,p.y,r*(1.6+SAMPLE[i]/7*1.8*cam.vals),0,7); ctx.fill(); ctx.globalAlpha=0.2+0.8*F[li]; }
+      ctx.fillStyle=col; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    // labels
+    const fs = Math.max(11, Math.min(14, w/90));
+    if(cam.inLab>0.02){
+      ctx.globalAlpha=cam.inLab; ctx.font=`500 ${fs}px "IBM Plex Mono", monospace`; ctx.textAlign='right'; ctx.textBaseline='middle';
+      P[0].forEach((p,i)=>{ ctx.fillStyle=pal.label;
+        ctx.fillText(cam.vals>0.5 ? `${IN[i]}  ${SAMPLE[i]} → ${((SAMPLE[i]-1)/6).toFixed(2)}` : `${IN[i]}  ${SAMPLE[i]}`, p.x-16, p.y); });
+    }
+    if(cam.outLab>0.02){
+      ctx.globalAlpha=cam.outLab; ctx.font=`500 ${fs-1}px "IBM Plex Mono", monospace`; ctx.textAlign='left'; ctx.textBaseline='middle';
+      P[3].forEach((p,i)=>{ ctx.fillStyle=pal.label; ctx.fillText(OUT[i], p.x+12, p.y); });
+    }
+    ctx.globalAlpha=1;
+  }
+  return {draw, get w(){return w}, get h(){return h}};
+}
+
+/* pulses: one subject per cycle, 3.2 s, finished frame held for the last 12% */
+function makePulses(n){
+  const pick = l => Math.floor(rnd()*NET.L[l].length);
+  const arr = Array.from({length:n},(_,i)=>({r:[pick(0),pick(1),pick(2),pick(3)],off:i/n,k:0}));
+  return {arr, step(t,period){ arr.forEach(p=>{ const ph=((t/period)+p.off)%1; if(ph<p.last) p.r=[pick(0),pick(1),pick(2),pick(3)]; p.last=ph; p.k=ph; }); }};
+}
+
+/* ---------- HERO ---------- */
+const heroEl = document.getElementById('top');
+const hero = makeRenderer(document.getElementById('heroNet'), {edge:'#11201D',edgeA:.07,node:'#11201D',inp:'#0D7564',out:'#B97C12',label:'#11201D'});
+const hp = makePulses(16);
+const narrow = () => innerWidth < 860;
+const heroCam = t => ({
+  ry: -0.62 + Math.sin(t/7000)*0.32, rx: 0.16 + Math.sin(t/11000)*0.06,
+  px: 0, dist: 900, zoom: narrow()? 1.1 : 1.05,
+  ox: narrow()? .5 : (innerWidth<1200? .7 : .66), oy: narrow()? .22 : .5,
+  focus:[1,.85,.85,1], inLab:0, outLab:0, vals:0
+});
+let paused=false, pauseAt=0, shift=0;
+const t0 = performance.now();
+const clock = () => (paused? pauseAt : performance.now()) - t0 - shift;
+let heroVisible = true;
+new IntersectionObserver(es=> es.forEach(e=> heroVisible=e.isIntersecting)).observe(heroEl);
+
+/* ---------- SCENE ---------- */
+const sceneEl = document.getElementById('inside');
+const scene = makeRenderer(document.getElementById('sceneNet'), {edge:'#CFE3DC',edgeA:.085,node:'#DCE8E3',inp:'#43C7A8',out:'#E7AE45',label:'#E3ECE8'});
+const sp = makePulses(22);
+const K = [ // camera keyframes per chapter
+  {ry:-1.05,rx:.12,px:300,dist:620,zoom:1.0,ox:.62,oy:.55,focus:[1,.12,.06,.04],inLab:1,outLab:0,vals:0},
+  {ry:-.78,rx:.14,px:250,dist:660,zoom:1.0,ox:.6,oy:.55,focus:[1,.35,.1,.05],inLab:1,outLab:0,vals:1},
+  {ry:-.28,rx:.22,px:0,dist:980,zoom:1.0,ox:.58,oy:.6,focus:[.55,1,1,.35],inLab:0,outLab:0,vals:0},
+  {ry:.62,rx:.1,px:-300,dist:760,zoom:.9,ox:.5,oy:.6,focus:[.15,.3,.6,1],inLab:0,outLab:1,vals:0},
+];
+const mix=(a,b,f)=>a+(b-a)*f, sm=f=>f*f*(3-2*f);
+function camAt(p){
+  const x = Math.max(0,Math.min(1,p))*(K.length-1); const i=Math.min(K.length-2,Math.floor(x)); const f=sm(Math.min(1,Math.max(0,(x-i-0.25)/0.5)));
+  const a=K[i], b=K[i+1], o={};
+  for(const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((v,j)=>mix(v,b[k][j],f)) : mix(a[k],b[k],f);
+  if(narrow()){ o.ox=.5; o.oy=.42; o.zoom*=1.1; }
+  return o;
+}
+const chaps=[...sceneEl.querySelectorAll('.chap')], ticks=[...sceneEl.querySelectorAll('.ticks b')];
+let lastChap=-1;
+function sceneProgress(){
+  const r=sceneEl.getBoundingClientRect(); const span=r.height-innerHeight;
+  return span>0 ? Math.max(0,Math.min(1,-r.top/span)) : 1;
+}
+
+/* ---------- frame loop ---------- */
+const pbtn=document.getElementById('heroPause');
+const PAUSE='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" fill="currentColor"/></svg>';
+const PLAY='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>';
+pbtn.innerHTML=PAUSE;
+pbtn.addEventListener('click',()=>{
+  if(!paused){ paused=true; pauseAt=performance.now(); pbtn.innerHTML=PLAY; pbtn.setAttribute('aria-label','Play animation'); }
+  else { shift += performance.now()-pauseAt; paused=false; pbtn.innerHTML=PAUSE; pbtn.setAttribute('aria-label','Pause animation'); }
+});
+if(reduce) pbtn.hidden=true;
+
+function frame(){
+  const t = reduce ? 0 : clock();
+  if(heroVisible){ if(!reduce) hp.step(t,3200); hero.draw(heroCam(t), t, reduce? null : hp.arr); }
+  const sr = sceneEl.getBoundingClientRect();
+  if(sr.bottom>0 && sr.top<innerHeight){
+    const p = reduce ? 0.66 : sceneProgress();
+    const cam = camAt(p);
+    if(!reduce) sp.step(performance.now()-t0, 2600);
+    const showPulses = !reduce && cam.focus[1]>.4;
+    scene.draw(cam, t, showPulses? sp.arr : null);
+    const ci = Math.min(3, Math.floor(p*4*0.9999));
+    if(ci!==lastChap){ chaps.forEach((c,i)=> c.classList.toggle('on', i===ci)); lastChap=ci; }
+    ticks.forEach((b,i)=> b.style.transform=`scaleX(${Math.max(0,Math.min(1,p*4-i))})`);
+  }
+  if(!reduce) requestAnimationFrame(frame);
+}
+if(reduce){
+  // still frames, and every chapter readable at once
+  chaps.forEach(c=>c.classList.add('on'));
+  addEventListener('resize',frame); setTimeout(frame,50); addEventListener('scroll',frame,{passive:true});
+} else requestAnimationFrame(frame);
+
+/* ---------- hero entrance, once ---------- */
+if(!reduce){
+  heroEl.classList.add('pre'); void heroEl.offsetWidth;
+  const lines=heroEl.querySelectorAll('.ln>span'); lines.forEach((s,i)=> s.style.transitionDelay=(i*80)+'ms');
+  const after=(lines.length-1)*80+350; heroEl.querySelectorAll('[data-up]').forEach((u,j)=> u.style.transitionDelay=(after+j*60)+'ms');
+  const go=()=> heroEl.classList.remove('pre');
+  requestAnimationFrame(()=>requestAnimationFrame(go));
+  setTimeout(go, 120); // never leave the headline hidden if frames are throttled
+}
+
+/* ---------- measures (from app.py OUTPUT_INFO ranges) ---------- */
+const FAM = [
+  ['Mood','M',[['Depression',0,63],['Suicidal ideation',0,12]]],
+  ['Anxiety','A',[['State anxiety',20,80],['Trait anxiety',20,80]]],
+  ['Anger','R',[['State anger',10,40],['Trait anger',10,40],['Anger suppression',8,32],['Anger expression',9,36],['Anger control',7,28]]],
+  ['Empathy','E',[['Empathic concern',7,35],['Perspective taking',7,35],['Fantasy',7,35],['Personal distress',7,35]]],
+];
+const fams=document.getElementById('fams');
+FAM.forEach(([name,_,items])=>{
+  const maxSpan = Math.max(...items.map(i=>i[2]-i[1]));
+  const d=document.createElement('article'); d.className='fam';
+  d.innerHTML = `<div class="top"><h3>${name}</h3><span class="n">${items.length} ${items.length>1?'scales':'scale'}</span></div><ul>${items.map(([n,lo,hi])=>`<li><div class="r"><span>${n}</span><span>${lo}–${hi}</span></div><div class="bar"><i style="width:${((hi-lo)/maxSpan*100).toFixed(0)}%"></i></div></li>`).join('')}</ul>`;
+  fams.appendChild(d);
+});
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "flask",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "flask", "--app", "app", "run", "--port", "5055"],
+      "port": 5055
+    }
+  ]
+}
